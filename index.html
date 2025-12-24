@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎰 Bingo - ETB</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #f8fafc;
+            min-height: 100vh;
+            padding: 10px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Board Selection Screen */
+        .board-selection-screen {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #475569;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .board-selection-screen h2 {
+            color: #60a5fa;
+            font-size: 1.3rem;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .boards-container {
+            display: grid;
+            grid-template-columns: repeat(8, 1fr);
+            gap: 5px;
+            max-height: 250px;
+            overflow-y: auto;
+            padding: 10px;
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+            border: 1px solid #475569;
+            width: 100%;
+        }
+
+        @media (max-width: 600px) {
+            .boards-container {
+                grid-template-columns: repeat(6, 1fr);
+            }
+        }
+
+        @media (max-width: 400px) {
+            .boards-container {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 4px;
+            }
+        }
+
+        .board-box {
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem; /* SMALLER TEXT */
+            font-weight: 500;  /* Lighter weight */
+            cursor: pointer;
+            transition: all 0.2s ease;
+            border: 1px solid #475569;
+            color: #cbd5e1;
+            position: relative;
+            overflow: hidden;
+            padding: 2px;
+        }
+
+        .board-box:hover {
+            transform: translateY(-1px);
+            background: linear-gradient(135deg, #334155, #1e293b);
+            border-color: #60a5fa;
+        }
+
+        .board-box.selected {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            border-color: #3b82f6;
+            color: white;
+            transform: translateY(-1px) scale(1.02);
+            font-weight: 600;
+        }
+
+        .board-box-number {
+            font-size: 0.75rem; /* EVEN SMALLER */
+            font-weight: 500;
+            z-index: 1;
+        }
+
+        /* Player Info Compact */
+        .player-info {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            background: rgba(30, 41, 59, 0.5);
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        .info-item {
+            text-align: center;
+            min-width: 0;
+        }
+
+        .info-label {
+            color: #94a3b8;
+            font-size: 0.7rem;
+            margin-bottom: 2px;
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .info-value {
+            color: #e2e8f0;
+            font-size: 0.9rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Stake Screen */
+        .stake-screen {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid #475569;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stake-options {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 8px;
+            width: 100%;
+            max-width: 500px;
+        }
+
+        @media (max-width: 500px) {
+            .stake-options {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        .stake-btn {
+            background: linear-gradient(135deg, #1e293b, #0f172a);
+            border: 1px solid #475569;
+            border-radius: 8px;
+            padding: 12px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: #cbd5e1;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 80px;
+        }
+
+        .stake-btn.selected {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border-color: #10b981;
+            color: white;
+            transform: translateY(-2px) scale(1.02);
+        }
+
+        /* Game Area - Mobile Optimized */
+        .game-area {
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .host-panel, .player-panel {
+            background: rgba(15, 23, 42, 0.9);
+            border-radius: 10px;
+            padding: 12px;
+            border: 1px solid #475569;
+        }
+
+        .host-panel h2, .player-panel h2 {
+            color: #60a5fa;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 600;
+        }
+
+        /* Called Numbers Compact */
+        .called-numbers {
+            margin-bottom: 12px;
+        }
+
+        .number-display {
+            font-size: 2.5rem;
+            font-weight: 700;
+            text-align: center;
+            margin: 10px 0;
+            height: 70px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+            background: rgba(30, 41, 59, 0.5);
+            border: 2px solid #10b981;
+            color: #e2e8f0;
+        }
+
+        .number-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 3px;
+            margin-top: 8px;
+            max-height: 120px;
+            overflow-y: auto;
+        }
+
+        .number-cell {
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 3px;
+            padding: 4px 2px;
+            text-align: center;
+            font-weight: 600;
+            font-size: 0.65rem;
+            color: #cbd5e1;
+            border: 1px solid #334155;
+        }
+
+        .number-cell.called {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            transform: scale(1.03);
+            border-color: #10b981;
+        }
+
+        /* Bingo Card Compact */
+        .bingo-card {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 8px;
+            padding: 10px;
+            margin: 10px 0;
+            border: 1px solid #475569;
+        }
+
+        .card-header {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+            margin-bottom: 8px;
+        }
+
+        .header-cell {
+            text-align: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #60a5fa;
+            padding: 5px;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 5px;
+        }
+
+        .grid-cell {
+            aspect-ratio: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+        }
+
+        .grid-cell.free {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+            font-weight: 600;
+            cursor: default;
+            border: none;
+            font-size: 0.8rem;
+        }
+
+        .grid-cell.marked {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+            transform: scale(0.95);
+            border-color: #10b981;
+            cursor: default;
+        }
+
+        /* Buttons Compact */
+        .select-board-btn, .start-game-btn, .bingo-btn {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+            margin-top: 10px;
+            width: 100%;
+        }
+
+        .select-board-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .start-game-btn {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: white;
+        }
+
+        .bingo-btn {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: white;
+        }
+
+        .bingo-btn.bingo-ready {
+            animation: bingoReady 1s infinite alternate;
+            background: linear-gradient(135deg, #10b981, #059669);
+        }
+
+        @keyframes bingoReady {
+            0% { transform: scale(1); box-shadow: 0 0 8px rgba(16, 185, 129, 0.4); }
+            100% { transform: scale(1.02); box-shadow: 0 0 12px rgba(16, 185, 129, 0.6); }
+        }
+
+        /* Game Stats Compact */
+        .game-stats {
+            display: flex;
+            justify-content: space-between;
+            background: rgba(30, 41, 59, 0.5);
+            padding: 8px;
+            border-radius: 8px;
+            margin-top: 8px;
+            border: 1px solid #475569;
+            font-size: 0.8rem;
+        }
+
+        .stat-label {
+            color: #94a3b8;
+            font-size: 0.65rem;
+            margin-bottom: 2px;
+            font-weight: 500;
+        }
+
+        .stat-value {
+            color: #e2e8f0;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        /* ETB Display Compact */
+        .etb-display {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+            font-size: 1.1rem;
+            color: #60a5fa;
+            font-weight: 600;
+        }
+
+        .etb-symbol {
+            font-size: 1rem;
+            color: #10b981;
+        }
+
+        /* Countdown Overlay */
+        .countdown-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+        }
+
+        .countdown-number {
+            font-size: 6rem;
+            font-weight: 900;
+            color: #3b82f6;
+            text-shadow: 0 0 30px rgba(59, 130, 246, 0.8);
+            animation: countdownPulse 1s ease-out infinite;
+        }
+
+        @keyframes countdownPulse {
+            0% { transform: scale(0.8); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.8); opacity: 0.5; }
+        }
+
+        /* BINGO Win Screen Compact */
+        .bingo-win {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(15, 23, 42, 0.98);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            flex-direction: column;
+            padding: 20px;
+        }
+
+        .bingo-text {
+            font-size: 4rem;
+            font-weight: 900;
+            text-align: center;
+            color: #3b82f6;
+            margin-bottom: 20px;
+            animation: bingoGlow 2s ease-in-out infinite alternate;
+        }
+
+        @keyframes bingoGlow {
+            0% { text-shadow: 0 0 20px rgba(59, 130, 246, 0.5); transform: scale(1); }
+            100% { text-shadow: 0 0 30px rgba(59, 130, 246, 0.8); transform: scale(1.05); }
+        }
+
+        .win-amount-container {
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.2), rgba(5, 150, 105, 0.1));
+            border-radius: 15px;
+            padding: 20px;
+            border: 2px solid #10b981;
+            margin-bottom: 20px;
+        }
+
+        .win-amount {
+            font-size: 2rem;
+            color: #10b981;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(30, 41, 59, 0.95);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            border: 1px solid #475569;
+            z-index: 3000;
+            display: none;
+            font-weight: 500;
+            font-size: 0.9rem;
+            max-width: 90%;
+            text-align: center;
+        }
+
+        .toast.show {
+            display: block;
+            animation: slideUp 0.3s ease;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateX(-50%) translateY(100%); opacity: 0; }
+            to { transform: translateX(-50%) translateY(0); opacity: 1; }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+<body>
+    <div class="toast" id="toast"></div>
+    
+    <div class="container">
+        <!-- Board Selection Screen -->
+        <div class="board-selection-screen" id="boardSelectionScreen">
+            <div>
+                <h2>🎯 Select Your Board</h2>
+                <p style="color: #94a3b8; margin-bottom: 15px; font-size: 0.8rem;">
+                    Choose one board from 100 unique boards
+                </p>
+            </div>
+            
+            <div class="boards-container" id="boardsContainer">
+                <!-- 100 boards will be generated here -->
+            </div>
+            
+            <div class="player-info">
+                <div class="info-item">
+                    <div class="info-label">Balance</div>
+                    <div class="info-value">
+                        <span>1000</span>
+                        <span class="etb-symbol"> ETB</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Boards Left</div>
+                    <div class="info-value" id="boardsAvailable">100</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Selected</div>
+                    <div class="info-value" id="selectedBoardValue">None</div>
+                </div>
+            </div>
+            
+            <button id="selectBoardBtn" class="select-board-btn" disabled>
+                ✓ SELECT & CONTINUE
+            </button>
+        </div>
+
+        <!-- Stake Selection Screen -->
+        <div class="stake-screen" id="stakeScreen">
+            <div>
+                <h2>🎰 Place Your Bet</h2>
+                <p style="color: #94a3b8; margin-bottom: 15px; font-size: 0.8rem;">
+                    Select stake amount. Win double if BINGO!
+                </p>
+            </div>
+            
+            <div class="stake-options">
+                <div class="stake-btn" data-stake="10">
+                    <div class="etb-display">
+                        <span>10</span>
+                        <span class="etb-symbol">ETB</span>
+                        <span>💰</span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #10b981; margin-top: 5px;">Win: 20</div>
+                </div>
+                <div class="stake-btn" data-stake="20">
+                    <div class="etb-display">
+                        <span>20</span>
+                        <span class="etb-symbol">ETB</span>
+                        <span>💰</span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #10b981; margin-top: 5px;">Win: 40</div>
+                </div>
+                <div class="stake-btn" data-stake="50">
+                    <div class="etb-display">
+                        <span>50</span>
+                        <span class="etb-symbol">ETB</span>
+                        <span>💰</span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #10b981; margin-top: 5px;">Win: 100</div>
+                </div>
+                <div class="stake-btn" data-stake="100">
+                    <div class="etb-display">
+                        <span>100</span>
+                        <span class="etb-symbol">ETB</span>
+                        <span>💰</span>
+                    </div>
+                    <div style="font-size: 0.7rem; color: #10b981; margin-top: 5px;">Win: 200</div>
+                </div>
+            </div>
+            
+            <div class="player-info">
+                <div class="info-item">
+                    <div class="info-label">Balance</div>
+                    <div class="info-value" id="balanceValue">
+                        <span>1000</span>
+                        <span class="etb-symbol"> ETB</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Board</div>
+                    <div class="info-value" id="selectedBoardStakeScreen">
+                        #<span id="selectedBoardNum">0</span>
+                    </div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Win</div>
+                    <div class="info-value" id="potentialWinValue">
+                        <span>0</span>
+                        <span class="etb-symbol"> ETB</span>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="startGameBtn" class="start-game-btn" disabled>
+                ▶ START GAME
+            </button>
+        </div>
+
+        <!-- Game Area -->
+        <div class="game-area" id="gameArea">
+            <!-- Host Panel -->
+            <div class="host-panel">
+                <h2>👑 Game Host</h2>
+                <div class="called-numbers">
+                    <h3 style="color: #cbd5e1; font-weight: 500; font-size: 0.9rem;">
+                        Called: <span id="calledCount">0</span>/75
+                    </h3>
+                    <div class="number-display" id="lastCalled">--</div>
+                    <div class="number-grid" id="calledNumbersGrid"></div>
+                </div>
+                
+                <div class="game-stats">
+                    <div class="stat">
+                        <div class="stat-label">Stake</div>
+                        <div class="stat-value" id="currentStake">
+                            <span>0</span>
+                            <span class="etb-symbol"> ETB</span>
+                        </div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Called</div>
+                        <div class="stat-value" id="numbersCalled">0</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-label">Balance</div>
+                        <div class="stat-value" id="gameBalance">
+                            <span>1000</span>
+                            <span class="etb-symbol"> ETB</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Player Panel -->
+            <div class="player-panel">
+                <h2>👤 Your Card</h2>
+                <div class="player-info" style="margin-bottom: 10px;">
+                    <div class="info-item">
+                        <div class="info-label">Player</div>
+                        <div class="info-value" id="playerName">Player</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Board</div>
+                        <div class="info-value" id="boardNumber">0</div>
+                    </div>
+                    <div class="info-item">
+                        <div class="info-label">Status</div>
+                        <div class="info-value status" id="playerStatus" style="color: #60a5fa;">Waiting</div>
+                    </div>
+                </div>
+                
+                <div class="bingo-card">
+                    <div class="card-header">
+                        <div class="header-cell">B</div>
+                        <div class="header-cell">I</div>
+                        <div class="header-cell">N</div>
+                        <div class="header-cell">G</div>
+                        <div class="header-cell">O</div>
+                    </div>
+                    <div class="card-grid" id="bingoGrid"></div>
+                </div>
+                
+                <button id="bingoBtn" class="bingo-btn" disabled>
+                    🏆 BINGO!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Countdown Overlay -->
+    <div class="countdown-overlay" id="countdownOverlay">
+        <div class="countdown-number" id="countdownNumber">5</div>
+        <div style="font-size: 1.2rem; color: #60a5fa; margin-top: 10px;">Game Starting...</div>
+    </div>
+
+    <!-- Win Screen -->
+    <div class="bingo-win" id="bingoWinScreen">
+        <div class="bingo-text">BINGO!</div>
+        
+        <div class="win-amount-container">
+            <div class="win-amount" id="winAmount">
+                <span>💰</span>
+                <span>+0</span>
+                <span class="etb-symbol">ETB</span>
+                <span>💰</span>
+            </div>
+        </div>
+        
+        <div style="background: rgba(30, 41, 59, 0.7); border-radius: 10px; padding: 15px; margin-top: 10px;">
+            <p style="color: #94a3b8; font-size: 0.9rem; margin: 0;">
+                Next game: <span id="timerDisplay" style="color: #e2e8f0; font-weight: 700; font-size: 1.1rem;">10</span>s
+            </p>
+        </div>
+    </div>
+
+    <script>
+        let tg = null;
+        const gameState = {
+            allBoards: [],
+            selectedBoardIndex: -1,
+            selectedBoardNumbers: null,
+            calledNumbers: [],
+            playerName: `Player_${Math.floor(Math.random() * 900 + 100)}`,
+            balance: 1000,
+            currentStake: 0,
+            gameActive: false,
+            bingoAchieved: false,
+            selectedStake: 0,
+            autoCallInterval: null,
+            restartTimer: null,
+            restartCountdown: 10,
+            hasBingoLine: false,
+            startCountdown: null,
+            countdownValue: 5,
+            currentScreen: 'board'
+        };
+
+        const elements = {
+            boardSelectionScreen: document.getElementById('boardSelectionScreen'),
+            boardsContainer: document.getElementById('boardsContainer'),
+            selectBoardBtn: document.getElementById('selectBoardBtn'),
+            selectedBoardValue: document.getElementById('selectedBoardValue'),
+            boardsAvailable: document.getElementById('boardsAvailable'),
+            stakeScreen: document.getElementById('stakeScreen'),
+            gameArea: document.getElementById('gameArea'),
+            startGameBtn: document.getElementById('startGameBtn'),
+            bingoBtn: document.getElementById('bingoBtn'),
+            playerName: document.getElementById('playerName'),
+            boardNumber: document.getElementById('boardNumber'),
+            playerStatus: document.getElementById('playerStatus'),
+            lastCalled: document.getElementById('lastCalled'),
+            calledCount: document.getElementById('calledCount'),
+            bingoGrid: document.getElementById('bingoGrid'),
+            currentStake: document.getElementById('currentStake'),
+            gameBalance: document.getElementById('gameBalance'),
+            bingoWinScreen: document.getElementById('bingoWinScreen'),
+            timerDisplay: document.getElementById('timerDisplay'),
+            selectedBoardNum: document.getElementById('selectedBoardNum'),
+            balanceValue: document.getElementById('balanceValue'),
+            selectedStakeValue: document.getElementById('selectedStakeValue'),
+            potentialWinValue: document.getElementById('potentialWinValue'),
+            countdownOverlay: document.getElementById('countdownOverlay'),
+            countdownNumber: document.getElementById('countdownNumber'),
+            toast: document.getElementById('toast')
+        };
+
+        // Telegram Integration
+        function initTelegramWebApp() {
+            if (typeof Telegram !== 'undefined' && Telegram.WebApp) {
+                tg = Telegram.WebApp;
+                tg.expand();
+                
+                if (tg.initDataUnsafe?.user) {
+                    const user = tg.initDataUnsafe.user;
+                    gameState.playerName = user.first_name || user.username || `User_${user.id}`;
+                    elements.playerName.textContent = gameState.playerName;
+                }
+                
+                tg.BackButton.onClick(handleBackButton);
+                tg.ready();
+            } else {
+                gameState.playerName = "Player";
+                elements.playerName.textContent = gameState.playerName;
+            }
+        }
+
+        function handleBackButton() {
+            switch(gameState.currentScreen) {
+                case 'stake':
+                    elements.stakeScreen.style.display = 'none';
+                    elements.boardSelectionScreen.style.display = 'flex';
+                    gameState.currentScreen = 'board';
+                    if (tg) tg.BackButton.hide();
+                    break;
+                case 'game':
+                    showToast("Game in progress!");
+                    break;
+                default:
+                    if (tg) tg.close();
+            }
+        }
+
+        function showToast(message, duration = 2000) {
+            elements.toast.textContent = message;
+            elements.toast.classList.add('show');
+            setTimeout(() => elements.toast.classList.remove('show'), duration);
+        }
+
+        // Generate Bingo Board
+        function generateBingoBoard() {
+            const board = [];
+            const ranges = {
+                'B': { min: 1, max: 15 },
+                'I': { min: 16, max: 30 },
+                'N': { min: 31, max: 45 },
+                'G': { min: 46, max: 60 },
+                'O': { min: 61, max: 75 }
+            };
+            
+            ['B', 'I', 'N', 'G', 'O'].forEach((col, colIndex) => {
+                const range = ranges[col];
+                const numbers = [];
+                while (numbers.length < 5) {
+                    const num = Math.floor(Math.random() * (range.max - range.min + 1)) + range.min;
+                    if (!numbers.includes(num)) numbers.push(num);
+                }
+                numbers.sort((a, b) => a - b);
+                numbers.forEach((num, rowIndex) => {
+                    if (!board[rowIndex]) board[rowIndex] = [];
+                    board[rowIndex][colIndex] = { number: num, marked: false };
+                });
+            });
+            
+            board[2][2] = { number: 'FREE', marked: true };
+            return board;
+        }
+
+        function generateAllBoards() {
+            const boards = [];
+            const boardHashes = new Set();
+            
+            for (let i = 0; i < 100; i++) {
+                let board, boardHash;
+                let attempts = 0;
+                do {
+                    board = generateBingoBoard();
+                    boardHash = JSON.stringify(board.map(row => row.map(cell => cell.number).join(',')));
+                    attempts++;
+                    if (attempts > 1000) break;
+                } while (boardHashes.has(boardHash));
+                
+                boardHashes.add(boardHash);
+                boards.push({ index: i + 1, board: board });
+            }
+            return boards;
+        }
+
+        function renderBoardsSelection() {
+            elements.boardsContainer.innerHTML = '';
+            gameState.allBoards.forEach((boardData, index) => {
+                const boardElement = document.createElement('div');
+                boardElement.className = 'board-box';
+                boardElement.dataset.index = index;
+                boardElement.title = `Board ${boardData.index}`;
+                
+                const boardNumber = document.createElement('div');
+                boardNumber.className = 'board-box-number';
+                boardNumber.textContent = boardData.index; // Small text here
+                
+                boardElement.appendChild(boardNumber);
+                boardElement.addEventListener('click', () => selectBoard(index));
+                elements.boardsContainer.appendChild(boardElement);
+            });
+        }
+
+        function selectBoard(index) {
+            document.querySelectorAll('.board-box').forEach(board => {
+                board.classList.remove('selected');
+            });
+            
+            const selectedBoardElement = document.querySelector(`.board-box[data-index="${index}"]`);
+            selectedBoardElement.classList.add('selected');
+            
+            gameState.selectedBoardIndex = index;
+            gameState.selectedBoardNumbers = JSON.parse(JSON.stringify(gameState.allBoards[index].board));
+            
+            elements.selectBoardBtn.disabled = false;
+            elements.selectedBoardValue.textContent = `#${gameState.allBoards[index].index}`;
+        }
+
+        // Initialize Game
+        function initializeGame() {
+            initTelegramWebApp();
+            gameState.allBoards = generateAllBoards();
+            renderBoardsSelection();
+            
+            elements.selectBoardBtn.addEventListener('click', () => {
+                if (gameState.selectedBoardIndex === -1) {
+                    showToast("Select a board first!");
+                    return;
+                }
+                
+                elements.boardSelectionScreen.style.display = 'none';
+                elements.stakeScreen.style.display = 'flex';
+                gameState.currentScreen = 'stake';
+                
+                elements.selectedBoardNum.textContent = gameState.allBoards[gameState.selectedBoardIndex].index;
+                if (tg) tg.BackButton.show();
+                initStakeScreen();
+            });
+            
+            elements.playerName.textContent = gameState.playerName;
+            updateBalanceDisplay();
+        }
+
+        function initStakeScreen() {
+            gameState.selectedStake = 0;
+            document.querySelectorAll('.stake-btn').forEach(btn => {
+                btn.classList.remove('selected');
+            });
+            
+            elements.startGameBtn.disabled = true;
+            
+            // Remove old event listeners
+            const stakeButtons = document.querySelectorAll('.stake-btn');
+            stakeButtons.forEach(btn => {
+                const newBtn = btn.cloneNode(true);
+                btn.parentNode.replaceChild(newBtn, btn);
+            });
+            
+            // Add new event listeners
+            document.querySelectorAll('.stake-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('.stake-btn').forEach(b => b.classList.remove('selected'));
+                    this.classList.add('selected');
+                    gameState.selectedStake = parseInt(this.dataset.stake);
+                    elements.potentialWinValue.innerHTML = 
+                        `<span>${gameState.selectedStake * 2}</span><span class="etb-symbol"> ETB</span>`;
+                    elements.startGameBtn.disabled = false;
+                });
+            });
+            
+            // Start game button
+            const newStartBtn = elements.startGameBtn.cloneNode(true);
+            elements.startGameBtn.parentNode.replaceChild(newStartBtn, elements.startGameBtn);
+            elements.startGameBtn = newStartBtn;
+            
+            elements.startGameBtn.addEventListener('click', () => {
+                if (gameState.selectedBoardIndex === -1) {
+                    showToast("Select a board!");
+                    return;
+                }
+                if (gameState.selectedStake === 0) {
+                    showToast("Select stake amount!");
+                    return;
+                }
+                if (gameState.balance < gameState.selectedStake) {
+                    showToast("Insufficient balance!");
+                    return;
+                }
+                
+                gameState.currentStake = gameState.selectedStake;
+                gameState.balance -= gameState.currentStake;
+                
+                updateBalanceDisplay();
+                elements.currentStake.innerHTML = 
+                    `<span>${gameState.currentStake}</span><span class="etb-symbol"> ETB</span>`;
+                elements.boardNumber.textContent = gameState.allBoards[gameState.selectedBoardIndex].index;
+                
+                elements.stakeScreen.style.display = 'none';
+                gameState.currentScreen = 'game';
+                startCountdown();
+            });
+        }
+
+        function startCountdown() {
+            elements.countdownOverlay.style.display = 'flex';
+            gameState.countdownValue = 5;
+            elements.countdownNumber.textContent = gameState.countdownValue;
+            
+            if (gameState.startCountdown) clearInterval(gameState.startCountdown);
+            
+            gameState.startCountdown = setInterval(() => {
+                gameState.countdownValue--;
+                elements.countdownNumber.textContent = gameState.countdownValue;
+                
+                if (gameState.countdownValue <= 0) {
+                    clearInterval(gameState.startCountdown);
+                    elements.countdownOverlay.style.display = 'none';
+                    startActualGame();
+                }
+            }, 1000);
+        }
+
+        function startActualGame() {
+            elements.gameArea.style.display = 'flex';
+            if (tg) tg.BackButton.hide();
+            initBingoGame();
+        }
+
+        function initBingoGame() {
+            gameState.calledNumbers = [];
+            gameState.bingoAchieved = false;
+            gameState.gameActive = true;
+            gameState.hasBingoLine = false;
+            
+            if (gameState.autoCallInterval) clearInterval(gameState.autoCallInterval);
+            
+            gameState.bingoCard = JSON.parse(JSON.stringify(gameState.selectedBoardNumbers));
+            
+            renderBingoCard();
+            renderCalledNumbersGrid();
+            
+            elements.playerStatus.textContent = 'Game Started!';
+            elements.playerStatus.style.color = '#10b981';
+            elements.bingoBtn.disabled = true;
+            elements.bingoBtn.classList.remove('bingo-ready');
+            elements.calledCount.textContent = '0';
+            elements.lastCalled.textContent = '--';
+            
+            // BINGO button
+            const newBingoBtn = elements.bingoBtn.cloneNode(true);
+            elements.bingoBtn.parentNode.replaceChild(newBingoBtn, elements.bingoBtn);
+            elements.bingoBtn = newBingoBtn;
+            elements.bingoBtn.addEventListener('click', claimBingo);
+            
+            startAutoCaller();
+        }
+
+        function startAutoCaller() {
+            elements.playerStatus.textContent = 'Numbers popping...';
+            callRandomNumber();
+            
+            gameState.autoCallInterval = setInterval(() => {
+                if (gameState.gameActive && gameState.calledNumbers.length < 75) {
+                    callRandomNumber();
+                } else {
+                    clearInterval(gameState.autoCallInterval);
+                }
+            }, 4000);
+        }
+
+        function callRandomNumber() {
+            let newNumber;
+            do {
+                newNumber = Math.floor(Math.random() * 75) + 1;
+            } while (gameState.calledNumbers.includes(newNumber));
+            
+            gameState.calledNumbers.push(newNumber);
+            elements.lastCalled.textContent = newNumber;
+            elements.calledCount.textContent = gameState.calledNumbers.length;
+            renderCalledNumbersGrid();
+        }
+
+        function renderBingoCard() {
+            elements.bingoGrid.innerHTML = '';
+            
+            for (let row = 0; row < 5; row++) {
+                for (let col = 0; col < 5; col++) {
+                    const cell = gameState.bingoCard[row][col];
+                    const cellElement = document.createElement('div');
+                    cellElement.className = 'grid-cell';
+                    cellElement.textContent = cell.number;
+                    
+                    if (cell.number === 'FREE') {
+                        cellElement.classList.add('free');
+                    }
+                    
+                    if (cell.marked) {
+                        cellElement.classList.add('marked');
+                    }
+                    
+                    if (!cell.marked && cell.number !== 'FREE') {
+                        cellElement.addEventListener('click', () => markCell(row, col));
+                    }
+                    
+                    elements.bingoGrid.appendChild(cellElement);
+                }
+            }
+        }
+
+        function markCell(row, col) {
+            if (!gameState.gameActive || gameState.bingoAchieved) return;
+            
+            const cell = gameState.bingoCard[row][col];
+            if (cell.number === 'FREE') return;
+            
+            if (!gameState.calledNumbers.includes(cell.number)) {
+                const cellElement = document.querySelectorAll('.grid-cell')[row * 5 + col];
+                cellElement.style.background = 'linear-gradient(135deg, #ef4444, #dc2626)';
+                cellElement.style.color = 'white';
+                setTimeout(() => {
+                    cellElement.style.background = '';
+                    cellElement.style.color = '';
+                }, 1000);
+                return;
+            }
+            
+            cell.marked = true;
+            renderBingoCard();
+            checkForBingo();
+        }
+
+        function checkForBingo() {
+            // Check rows
+            for (let row = 0; row < 5; row++) {
+                if (gameState.bingoCard[row].every(cell => cell.marked)) {
+                    enableBingoButton();
+                    return true;
+                }
+            }
+            
+            // Check columns
+            for (let col = 0; col < 5; col++) {
+                if (gameState.bingoCard.every(row => row[col].marked)) {
+                    enableBingoButton();
+                    return true;
+                }
+            }
+            
+            // Check diagonals
+            if (gameState.bingoCard.every((row, idx) => row[idx].marked) ||
+                gameState.bingoCard.every((row, idx) => row[4 - idx].marked)) {
+                enableBingoButton();
+                return true;
+            }
+            
+            return false;
+        }
+
+        function enableBingoButton() {
+            gameState.hasBingoLine = true;
+            elements.bingoBtn.disabled = false;
+            elements.bingoBtn.classList.add('bingo-ready');
+        }
+
+        function claimBingo() {
+            if (!gameState.hasBingoLine || !gameState.gameActive) {
+                showToast("No valid BINGO line!");
+                return;
+            }
+            
+            if (!checkForBingo()) {
+                showToast("Invalid BINGO!");
+                return;
+            }
+            
+            const winAmount = gameState.currentStake * 2;
+            gameState.bingoAchieved = true;
+            gameState.gameActive = false;
+            gameState.balance += winAmount;
+            
+            clearInterval(gameState.autoCallInterval);
+            
+            elements.playerStatus.textContent = 'BINGO! You won!';
+            elements.bingoBtn.disabled = true;
+            elements.bingoBtn.classList.remove('bingo-ready');
+            
+            updateBalanceDisplay();
+            
+            document.getElementById('winAmount').innerHTML = 
+                `<span>💰</span>` +
+                `<span>+${winAmount}</span>` +
+                `<span class="etb-symbol">ETB</span>` +
+                `<span>💰</span>`;
+            
+            elements.bingoWinScreen.style.display = 'flex';
+            createConfetti();
+            
+            startRestartTimer();
+        }
+
+        function createConfetti() {
+            const colors = ['#3b82f6', '#10b981', '#ef4444', '#f59e0b'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.style.cssText = `
+                        position:fixed; width:6px; height:6px; background:${colors[Math.floor(Math.random()*colors.length)]};
+                        border-radius:50%; top:50%; left:50%; z-index:10000; pointer-events:none;
+                    `;
+                    document.body.appendChild(confetti);
+                    
+                    const angle = Math.random() * Math.PI * 2;
+                    const velocity = 15 + Math.random() * 15;
+                    let x = 0, y = 0, vx = Math.cos(angle) * velocity, vy = Math.sin(angle) * velocity;
+                    
+                    const animate = () => {
+                        x += vx; y += vy; vy += 0.1;
+                        confetti.style.transform = `translate(${x}px, ${y}px)`;
+                        if (y < window.innerHeight) requestAnimationFrame(animate);
+                        else confetti.remove();
+                    };
+                    animate();
+                    setTimeout(() => confetti.remove(), 2000);
+                }, i * 10);
+            }
+        }
+
+        function startRestartTimer() {
+            gameState.restartCountdown = 10;
+            updateTimerDisplay();
+            
+            if (gameState.restartTimer) clearInterval(gameState.restartTimer);
+            
+            gameState.restartTimer = setInterval(() => {
+                gameState.restartCountdown--;
+                updateTimerDisplay();
+                
+                if (gameState.restartCountdown <= 0) {
+                    clearInterval(gameState.restartTimer);
+                    restartGame();
+                }
+            }, 1000);
+        }
+
+        function updateTimerDisplay() {
+            elements.timerDisplay.textContent = gameState.restartCountdown;
+        }
+
+        function restartGame() {
+            elements.bingoWinScreen.style.display = 'none';
+            
+            if (gameState.autoCallInterval) clearInterval(gameState.autoCallInterval);
+            if (gameState.restartTimer) clearInterval(gameState.restartTimer);
+            
+            elements.gameArea.style.display = 'none';
+            elements.boardSelectionScreen.style.display = 'flex';
+            gameState.currentScreen = 'board';
+            
+            gameState.selectedBoardIndex = -1;
+            gameState.selectedStake = 0;
+            gameState.hasBingoLine = false;
+            gameState.bingoAchieved = false;
+            
+            elements.selectBoardBtn.disabled = true;
+            elements.selectedBoardValue.textContent = 'None';
+            
+            document.querySelectorAll('.board-box').forEach(board => {
+                board.classList.remove('selected');
+            });
+            
+            if (tg) tg.BackButton.hide();
+        }
+
+        function renderCalledNumbersGrid() {
+            const grid = document.getElementById('calledNumbersGrid');
+            if (!grid) return;
+            
+            grid.innerHTML = '';
+            
+            for (let i = 1; i <= 75; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'number-cell';
+                cell.textContent = i;
+                
+                if (gameState.calledNumbers.includes(i)) {
+                    cell.classList.add('called');
+                }
+                
+                grid.appendChild(cell);
+            }
+        }
+
+        function updateBalanceDisplay() {
+            const balanceValue = gameState.balance;
+            elements.balanceValue.innerHTML = 
+                `<span>${balanceValue}</span><span class="etb-symbol"> ETB</span>`;
+            elements.gameBalance.innerHTML = 
+                `<span>${balanceValue}</span><span class="etb-symbol"> ETB</span>`;
+        }
+
+        // Initialize when page loads
+        window.addEventListener('DOMContentLoaded', initializeGame);
+    </script>
+</body>
+</html>
